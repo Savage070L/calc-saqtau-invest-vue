@@ -3,7 +3,7 @@ import vue from '@vitejs/plugin-vue';
 import { fileURLToPath, URL } from 'node:url';
 
 export default defineConfig({
-  base: '/calc-saqtau-invest-vue/',
+  base: '/',
   plugins: [vue()],
   resolve: {
     alias: {
@@ -27,7 +27,7 @@ export default defineConfig({
     //   name: 'SaqtauInvestCalc',
     //   fileName: 'saqtau-invest-calc',
     // },
-    outDir: 'docs',
+    outDir: 'dist',
     sourcemap: false,
   },
 });

@@ -1,21 +1,23 @@
-# GitLab Pages: раздаём уже собранный vite-бандл из закоммиченной папки /docs
-# (эквивалент GitHub Pages «deploy from branch /docs»).
-pages:
-  stage: deploy
-  script:
-    - mkdir -p public && cp -R docs/. public/
-  artifacts:
-    paths:
-      - public
-  rules:
-    - if: '$CI_PIPELINE_SOURCE != "schedule" && $CI_COMMIT_BRANCH == "main"'
+stages:
+  - update
+  - build
+  - deploy
 
+cache:
+  paths:
+    - node_modules/
+
+#
 # Обновление курса USD от НБРК (https://nationalbank.kz/rss/rates_all.xml).
 # Запускается ТОЛЬКО по расписанию (Pipeline Schedules), привязанному к
 # публикациям НБРК в 11:02 и 15:32 по Алматы. Коммитит только при изменении
-# курса/даты; сам коммит запускает обычный pipeline, который переиздаёт Pages.
+# курса/даты; сам коммит запускает обычный pipeline, который пересобирает
+# и деплоит проект. Файл лежит в public/ — vite копирует его в корень dist/.
+#
 update_usd_rate:
-  stage: build
+  stage: update
+  tags:
+    - prod
   rules:
     - if: '$CI_PIPELINE_SOURCE == "schedule"'
   script:
@@ -50,25 +52,79 @@ update_usd_rate:
 
       echo "Parsed rate: $RATE, date: $FDATE (NBRK rss/rates_all.xml)"
 
-      CUR_RATE=$(sed -n 's/.*"rate": *\([0-9.]*\).*/\1/p'  docs/usd-rate.json 2>/dev/null | head -1)
-      CUR_DATE=$(sed -n 's/.*"date": *"\([^"]*\)".*/\1/p' docs/usd-rate.json 2>/dev/null | head -1)
+      # Сверяем ДО записи файла: поле "updated" меняется при каждом запуске,
+      # поэтому одной проверки `git diff` было бы мало — она всегда видела бы
+      # изменение и коммитила впустую (а каждый коммит = пересборка + деплой).
+      CUR_RATE=$(sed -n 's/.*"rate": *\([0-9.]*\).*/\1/p'  public/usd-rate.json 2>/dev/null | head -1)
+      CUR_DATE=$(sed -n 's/.*"date": *"\([^"]*\)".*/\1/p' public/usd-rate.json 2>/dev/null | head -1)
       if [ "$RATE" = "$CUR_RATE" ] && [ "$FDATE" = "$CUR_DATE" ]; then
         echo "Rate unchanged ($RATE @ $FDATE) — nothing to update"
         exit 0
       fi
 
       STAMP=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-      for OUT in public/usd-rate.json docs/usd-rate.json; do
-        mkdir -p "$(dirname "$OUT")"
-        printf '{\n  "rate": %s,\n  "date": "%s",\n  "updated": "%s"\n}\n' "$RATE" "$FDATE" "$STAMP" > "$OUT"
-      done
+      mkdir -p public
+      printf '{\n  "rate": %s,\n  "date": "%s",\n  "updated": "%s"\n}\n' "$RATE" "$FDATE" "$STAMP" > public/usd-rate.json
 
       git config user.name  "gitlab-ci-bot"
       git config user.email "gitlab-ci-bot@git.sys.corp"
-      git add public/usd-rate.json docs/usd-rate.json
+
+      git add public/usd-rate.json
+
       if git diff --cached --quiet; then
-        echo "No changes to commit"
-      else
-        git commit -m "chore: update USD rate from NBRK"
-        git push "https://oauth2:${GL_PUSH_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" HEAD:main
+        echo "Rate unchanged"
+        exit 0
       fi
+
+      git commit -m "chore: update USD rate from NBRK"
+      git push "https://oauth2:${GL_PUSH_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" HEAD:main
+
+#
+# Сборка проекта
+#
+prod_build:
+  stage: build
+  tags:
+    - prod
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  script:
+    # Vite 5 требует Node >=18. На Node 16 сборка падает глубоко внутри vite
+    # («crypto.getRandomValues is not a function»), поэтому проверяем заранее
+    # и говорим об этом внятно.
+    - |
+      if ! node -e 'process.exit(parseInt(process.versions.node) >= 18 ? 0 : 1)'; then
+        echo "ERROR: на раннере Node $(node -v), а для сборки нужен Node 18+."
+        echo "Поставьте Node 18/20 на prod-раннер (или дайте раннеру nvm)."
+        exit 1
+      fi
+    - npm ci
+    - npm run build
+  artifacts:
+    paths:
+      - dist/
+    expire_in: 15 minutes
+
+#
+# Деплой.
+# Каталог берётся из переменной APP_PATH (GitLab → Settings → CI/CD → Variables),
+# в самом файле путь не зашит — так один и тот же .gitlab-ci.yml подходит всем
+# калькуляторам, различаются только значения переменной в настройках проекта.
+#
+prod_deploy:
+  stage: deploy
+  tags:
+    - prod
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+  script:
+    # Страховка: без неё незаданная APP_PATH превратит `rm -rf "$APP_PATH"/*`
+    # в `rm -rf /*` на сервере.
+    - |
+      if [ -z "$APP_PATH" ]; then
+        echo "ERROR: APP_PATH is not set — GitLab > Settings > CI/CD > Variables"
+        exit 1
+      fi
+    - mkdir -p "$APP_PATH"
+    - rm -rf "$APP_PATH"/*
+    - cp -r dist/* "$APP_PATH"/
