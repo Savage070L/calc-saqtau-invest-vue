@@ -206,7 +206,10 @@ export function useInsuranceCalc() {
       if (hasRiderOverSA) postErrs.push(ti('errors.riderSumExceedsSA'));
 
       const insuredAge = PolicyCalculator.calculateAge(dob);
-      const CHILD_MIN_AGE = 7, CHILD_MAX_AGE = 16, CHILD_MAX_SA = 5_000_000;
+      // ⚠️ ГРАНИЦА ВКЛЮЧАЮЩАЯ: предел действует ПО 17 ЛЕТ, с 18 его нет
+      //    (уточнение пользователя, 2026-09-03; стояло 16 — и 17-летний
+      //    проходил без ограничения).
+      const CHILD_MIN_AGE = 7, CHILD_MAX_AGE = 17, CHILD_MAX_SA = 5_000_000;
       if (insuredAge >= CHILD_MIN_AGE && insuredAge <= CHILD_MAX_AGE && finalSA > CHILD_MAX_SA) {
         postErrs.push(ti('errors.childMaxSA', {
           age: insuredAge,
