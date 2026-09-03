@@ -124,6 +124,7 @@
             />
             <span v-if="!isUsdInput && !needsAmount" class="input-affix input-suffix">₸</span>
           </div>
+          <span v-if="needsAmount" class="next-pill">{{ t('form.nextStepAmount') }}</span>
         </div>
 
         <div class="form-group two-col-item" v-if="local.mode === 'premium_to_sa'" :class="{ 'attention-next': needsAmount }">
@@ -148,6 +149,7 @@
             />
             <span v-if="!isUsdInput && !needsAmount" class="input-affix input-suffix">₸</span>
           </div>
+          <span v-if="needsAmount" class="next-pill">{{ t('form.nextStepAmount') }}</span>
         </div>
 
         <div class="form-group two-col-item" :class="{ 'attention-next': needsFrequency }">
