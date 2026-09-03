@@ -1,32 +1,11 @@
 <template>
   <div class="insurance-calculator" ref="calcRef">
 
-    <!-- Connector arrows from placeholder steps to form fields -->
-    <svg
-      v-if="!loading && !(result && manuallyTriggered) && arrowPaths.length"
-      class="ph-arrows"
-      :viewBox="`0 0 ${vp.w} ${vp.h}`"
-      preserveAspectRatio="none"
-      aria-hidden="true"
-    >
-      <defs>
-        <marker id="ph-arrow-head" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-          <path d="M 0 0 L 10 5 L 0 10 Z" fill="#A1C95A" />
-        </marker>
-      </defs>
-      <path
-        v-for="(p, i) in arrowPaths"
-        :key="i"
-        :d="p.d"
-        stroke="#A1C95A"
-        stroke-width="2.5"
-        stroke-dasharray="8 5"
-        stroke-linecap="round"
-        fill="none"
-        marker-end="url(#ph-arrow-head)"
-        class="ph-arrow-path"
-      />
-    </svg>
+    <!-- ⚠️ ПУНКТИРНАЯ СТРЕЛКА ОТ ЧЕК-ЛИСТА К ПОЛЮ УБРАНА (просьба пользователя,
+         2026-09-03): вместо неё у самого поля всплывает карточка-подсказка
+         (.next-pill в InputForm.vue). Чек-лист справа остался как есть.
+         Расчёт путей ниже (computeArrows) сохранён и обесточен одной строкой —
+         вернуть стрелку = вернуть этот <svg> и снять ту строку. -->
 
     <!-- ── LEFT: Form Card + Riders Card ─────────────────── -->
     <div class="left-column">
@@ -279,6 +258,9 @@ const stepFieldMap = [
 ];
 
 function computeArrows() {
+  // ⚠️ ОБЕСТОЧЕНО: стрелки заменены карточкой-подсказкой у поля (см. шаблон выше).
+  arrowPaths.value = [];
+  if (true) return;
   if (typeof window === 'undefined') return;
   // Hide arrows only when results are actually displayed (loading or manually-triggered).
   // While the placeholder is still visible, arrows must keep guiding the user.
@@ -483,30 +465,13 @@ watch(result, (r, prev) => {
   margin-bottom: 14px;
 }
 .riders-pill-row .next-pill {
-  margin-left: 0;
-  padding: 10px 22px;
-  font-size: 16px;
-  border-radius: 999px;
-  animation: pillBobV 1.1s ease-in-out infinite;
-}
-.riders-pill-row .next-pill::before {
-  content: '↓';
-  font-size: 18px;
-  font-weight: 900;
-}
-@keyframes pillBobV {
-  0%, 100% { transform: translateY(0); }
-  50%      { transform: translateY(4px); }
+  /* чуть крупнее подсказок формы — она относится ко всему блоку, а не к полю */
+  padding: 10px 18px;
+  font-size: 14px;
 }
 
 @media (max-width: 480px) {
-  .riders-pill-row .next-pill {
-    padding: 8px 18px;
-    font-size: 14px;
-  }
-  .riders-pill-row .next-pill::before {
-    font-size: 16px;
-  }
+  .riders-pill-row .next-pill { padding: 8px 14px; font-size: 13px; }
 }
 .riders-card-header.expanded {
   margin-bottom: 8px;
@@ -552,30 +517,45 @@ watch(result, (r, prev) => {
     border-color: #79B740;
   }
 }
+/* ⚠️ ВИД ОДИН В ОДИН С ПОДСКАЗКАМИ ПОЛЕЙ (.next-pill в InputForm.vue):
+   до этого здесь была зелёная пилюля со стрелкой-глифом, и на одном экране
+   оказывались ДВА РАЗНЫХ оформления подсказки. Стили не общие, потому что
+   у каждого однофайлового компонента свой scoped-блок — правя одно, правь и
+   второе. */
 .next-pill {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  margin-left: 12px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: linear-gradient(135deg, #A1C95A, #5C8E2F);
-  color: #FFFFFF;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
+  width: max-content;
+  max-width: min(320px, 86vw);
+  padding: 9px 14px;
+  border-radius: 14px;
+  background: linear-gradient(160deg, #24405C, #1B2F47);
+  border: 1px solid rgba(161, 201, 90, 0.45);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.38);
+  color: #E8F4FD;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0;
   text-transform: none;
-  white-space: nowrap;
+  white-space: normal;
+  line-height: 1.25;
   animation: pillBob 1.1s ease-in-out infinite;
 }
-.next-pill::before {
-  content: '←';
-  font-size: 12px;
-  font-weight: 900;
+/* Хвостик ВНИЗ: карточка стоит НАД блоком покрытий и показывает на него
+   (у подсказок формы хвостик вверх — там карточка под полем). */
+.next-pill::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 22px;
+  border: 7px solid transparent;
+  border-top-color: #1B2F47;
+  filter: drop-shadow(0 1px 0 rgba(161, 201, 90, 0.45));
 }
 @keyframes pillBob {
-  0%, 100% { transform: translateX(0); }
-  50%      { transform: translateX(-3px); }
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-4px); }
 }
 
 /* ── Recalc button (mobile only, after first calc + on change) ── */
@@ -622,17 +602,13 @@ watch(result, (r, prev) => {
 }
 
 @media (max-width: 480px) {
-  .next-pill {
-    margin-left: 8px;
-    padding: 3px 8px;
-    font-size: 10px;
-  }
+  .next-pill { padding: 8px 12px; font-size: 12.5px; }
 }
-@media (min-width: 1121px) {
-  .next-pill { display: none; }
-  /* keep the riders-card.attention-next glow visible on desktop —
-     it acts as the destination indicator for the step-6 arrow */
-}
+/* ⚠️ ПОДСКАЗКА «ВЫБЕРИТЕ ПОКРЫТИЯ» БОЛЬШЕ НЕ ПРЯЧЕТСЯ НА ДЕСКТОПЕ (2026-09-03).
+   Здесь стоял `@media (min-width: 1121px) { .next-pill { display: none } }` —
+   он был законен, пока на десктопе к карточке покрытий вела пунктирная стрелка
+   от чек-листа (.ph-arrows). Стрелки убраны, а правило осталось, и на широком
+   экране у этого шага НЕ БЫЛО ВООБЩЕ НИКАКОЙ подсказки. */
 
 /* ── Right column ──────────────────────────── */
 .right-column {

@@ -1,7 +1,7 @@
 export default {
   appTitle: 'Saqtau Invest — Калькулятор ИСЖ',
   dataHeader: 'ДАННЫЕ',
-  ridersHeader: 'ДОПОЛНИТЕЛЬНЫЕ ПОКРЫТИЯ',
+  ridersHeader: 'СТРАХОВЫЕ ПОКРЫТИЯ',
   ridersSubtitle: 'Настройте полис под себя — получите максимальную защиту',
   nextStepRiders: 'Выберите покрытия',
   calculating: 'Рассчитываем…',
@@ -70,7 +70,7 @@ export default {
     manualRate: 'свой',
 
 
-    enableAnnuity: 'Включить аннуитетные выплаты',
+    enableAnnuity: 'Аннуитетные выплаты',
     annuityFrequency: 'Периодичность выплат',
     annuityFreq: {
       annual: 'Раз в год',
@@ -84,6 +84,13 @@ export default {
   },
 
   riders: {
+    // ⚠️ ОСНОВНОЕ ПОКРЫТИЕ — не райдер: оно есть в договоре всегда и в модели
+    // расчёта отдельной записи не имеет (учтено самой страховой суммой).
+    // Показывается строкой, чтобы клиент видел полный состав защиты.
+    groupMain: 'ОСНОВНЫЕ ПОКРЫТИЯ',
+    groupExtra: 'ДОПОЛНИТЕЛЬНЫЕ ПОКРЫТИЯ',
+    mainSurvival: 'Дожитие до окончания срока страхования',
+    mainDeath: 'Уход из жизни в течение срока страхования',
     groupDeath: '',
     groupDisability: '',
     groupTraumaHosp: '',

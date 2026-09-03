@@ -1,7 +1,7 @@
 export default {
   appTitle: 'Saqtau Invest — ИӨС калькуляторы',
   dataHeader: 'ДЕРЕКТЕР',
-  ridersHeader: 'ҚОСЫМША ҚОРҒАНЫС ТҮРЛЕРІ',
+  ridersHeader: 'САҚТАНДЫРУ ҚОРҒАНЫСЫ',
   ridersSubtitle: 'Полисті өзіңізге ыңғайлап, максималды қорғанысты құрастырыңыз',
   nextStepRiders: 'Қорғаныстарды таңдаңыз',
   calculating: 'Есептелуде…',
@@ -70,7 +70,7 @@ export default {
     manualRate: 'өз',
 
 
-    enableAnnuity: 'Аннуитеттік төлемдерді қосу',
+    enableAnnuity: 'Аннуитеттік төлемдер',
     annuityFrequency: 'Төлем алу жиілігі',
     annuityFreq: {
       annual: 'Жылына бір рет',
@@ -84,6 +84,11 @@ export default {
   },
 
   riders: {
+    // ⚠️ Перевод НУЖНО СВЕРИТЬ с методологами — сделан по образцу соседних строк.
+    groupMain: 'НЕГІЗГІ ҚОРҒАНЫС ТҮРЛЕРІ',
+    groupExtra: 'ҚОСЫМША ҚОРҒАНЫС ТҮРЛЕРІ',
+    mainSurvival: 'Сақтандыру мерзімінің соңына дейін өмір сүру',
+    mainDeath: 'Сақтандыру мерзімі ішінде қайтыс болу',
     groupDeath: '',
     groupDisability: '',
     groupTraumaHosp: '',
