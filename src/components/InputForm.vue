@@ -159,11 +159,8 @@
           </label>
           <select id="frequency" v-model="local.frequency" class="neu-input select-green" :class="{ 'placeholder-shown': !local.frequency }">
             <option value="" disabled>{{ t('form.freqPlaceholder') }}</option>
-            <option value="annual">{{ t('form.freq.annual') }}</option>
-            <option value="semiannual">{{ t('form.freq.semiannual') }}</option>
-            <option value="quarterly">{{ t('form.freq.quarterly') }}</option>
-            <option value="monthly">{{ t('form.freq.monthly') }}</option>
-            <option value="single">{{ t('form.freq.single') }}</option>
+            <!-- Только «раз в год» и «единовременно» (см. allowedFrequencies в product.js) -->
+            <option v-for="f in allowedFrequencies" :key="f" :value="f">{{ t('form.freq.' + f) }}</option>
           </select>
           <span v-if="needsFrequency" class="next-pill">{{ t('form.nextStep') }}</span>
         </div>
@@ -244,7 +241,7 @@ function maybeAutoCommit(e) {
   const digits = String(e?.target?.value || '').replace(/\D/g, '');
   if (digits.length >= 2) emit('amount-committed');
 }
-const { minTerm, maxTerm, maxExitAge } = PRODUCT_CONFIG;
+const { minTerm, maxTerm, maxExitAge, allowedFrequencies } = PRODUCT_CONFIG;
 
 const local = ref({ ...props.modelValue });
 

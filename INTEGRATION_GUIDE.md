@@ -62,7 +62,7 @@ npm run preview
   dob: "YYYY-MM-DD",                   // обязательно
   gender: "male" | "female",           // обязательно
   term: number,                        // обязательно, 15..40
-  frequency: "annual" | "semiannual" | "quarterly" | "monthly" | "single",
+  frequency: "annual" | "single",   // с 01.12.2026 других периодичностей нет — ядро вернёт frequencyNotAllowed
   deathBenefitType: "full_sum_assured" | "paid_premiums",
   mode: "sa_to_premium" | "premium_to_sa",
 

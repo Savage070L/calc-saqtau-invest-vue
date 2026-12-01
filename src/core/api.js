@@ -88,7 +88,7 @@ function validateInner(inputs) {
     sumAssured,
     premium,
   } = inputs;
-  const { minTerm, maxTerm, maxExitAge, minAge } = PRODUCT_CONFIG;
+  const { minTerm, maxTerm, maxExitAge, minAge, allowedFrequencies } = PRODUCT_CONFIG;
 
   if (!dob) {
     errors.push({ code: 'dobRequired' });
@@ -117,6 +117,10 @@ function validateInner(inputs) {
 
   if (!frequency) {
     errors.push({ code: 'frequencyRequired' });
+  } else if (allowedFrequencies && !allowedFrequencies.includes(frequency)) {
+    // ⚠️ Полугодие/квартал/месяц сняты с продажи (01.12.2026). Код ошибки
+    //    отдаётся и заявлению НСЖ — там тоже нельзя выбрать старую периодичность.
+    errors.push({ code: 'frequencyNotAllowed', params: { frequency } });
   }
 
   if (mode === 'sa_to_premium') {

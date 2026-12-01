@@ -464,6 +464,12 @@ var InvestCore = function(exports) {
     minAnnualPremiumUsd: 1e3,
     defaultUsdRate: 500,
     // запасной курс при отсутствии данных
+    // ─── Допустимые периодичности взносов ────────────────────────────────────
+    // ⚠️ С 01.12.2026 Saqtau Invest продаётся ТОЛЬКО с этими двумя вариантами.
+    //    Список читают и форма (выпадашка), и ядро (api.validate) — заявление
+    //    НСЖ получает ту же проверку через GraalJS. Коэффициенты ниже для
+    //    полугода/квартала/месяца оставлены только ради формул, в продаже их нет.
+    allowedFrequencies: ["annual", "single"],
     // ─── Коэффициенты периодичности взносов ──────────────────────────────────
     frequencyAdjustment: {
       annual: 1,
@@ -1287,7 +1293,7 @@ var InvestCore = function(exports) {
       sumAssured,
       premium
     } = inputs;
-    const { minTerm, maxTerm, maxExitAge, minAge } = PRODUCT_CONFIG;
+    const { minTerm, maxTerm, maxExitAge, minAge, allowedFrequencies } = PRODUCT_CONFIG;
     if (!dob) {
       errors.push({ code: "dobRequired" });
     } else {
@@ -1312,6 +1318,8 @@ var InvestCore = function(exports) {
     }
     if (!frequency) {
       errors.push({ code: "frequencyRequired" });
+    } else if (allowedFrequencies && !allowedFrequencies.includes(frequency)) {
+      errors.push({ code: "frequencyNotAllowed", params: { frequency } });
     }
     if (mode === "sa_to_premium") {
       if (!sumAssured || sumAssured <= 0) {
