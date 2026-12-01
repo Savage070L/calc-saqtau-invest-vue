@@ -17,31 +17,77 @@ import { useI18n } from './i18n/index.js';
 
 const { t } = useI18n();
 
-// ── iframe height sync ───────────────────────────────────────────
-// When embedded in a parent site via <iframe>, post the current document
-// height so the parent can resize the iframe to avoid inner scrollbars and
-// empty space below the content.
+// ── Высота iframe ────────────────────────────────────────────────
+// Калькулятор встроен в сайт через <iframe>, и родительская страница ставит
+// ему высоту по нашему сообщению. Пока высота не совпадает с содержимым,
+// у iframe появляется СВОЯ полоса прокрутки (или пустое место снизу).
+//
+// ⚠️⚠️ ПЕРЕСЧИТЫВАТЬ НАДО И ПРИ СМЕНЕ ШИРИНЫ. Жалоба пользователя,
+// 2026-09-03: «почему есть скролл в калькуляторе Saqtau Senim?». ЗАМЕР на
+// проде: содержимое при ширине 1885px — 1689px, а родитель держал iframe
+// в 2690px — высоту, посчитанную для УЗКОЙ раскладки. Раньше здесь висел
+// один ResizeObserver на document.body: при смене ширины окна он срабатывает
+// не всегда (высота body могла не измениться в тот же кадр), и родитель
+// оставался со старым числом.
+//
+// ⚠️ Отдельно нужен пересчёт ПОСЛЕ ЗАГРУЗКИ ШРИФТОВ: первый замер делается
+// системным шрифтом, и после подмены высота уезжает на десятки пикселей.
 let resizeObserver = null;
 let lastHeight = 0;
+let raf = 0;
 
 function sendHeight() {
-  if (window.parent === window) return; // not inside an iframe — nothing to do
-  const h = document.documentElement.scrollHeight;
-  if (h === lastHeight) return;
+  if (window.parent === window) return; // не в iframe — сообщать некому
+  // ⚠️⚠️ ЗДЕСЬ БЫЛ documentElement.scrollHeight — И ЭТО НЕ РАБОТАЛО.
+  // У КОРНЕВОГО элемента scrollHeight равен max(высота окна, высота содержимого),
+  // а высота окна внутри iframe — это ровно то число, которое родитель поставил
+  // по НАШЕМУ ЖЕ прошлому сообщению. Значит замер снизу зажат предыдущим ответом,
+  // и высота могла только РАСТИ: стоило содержимому стать короче (свернули
+  // таблицу, сузили/расширили окно, выключили индексацию), как новое значение
+  // совпадало со старым и сообщение не уходило — родитель навсегда оставался
+  // с завышенной высотой.
+  // ЭКСПЕРИМЕНТ: iframe жёстко 3000px, содержимое 2948 → scrollHeight вернул
+  // 3000, а getBoundingClientRect().height — 2948.
+  // ⚠️ Берём именно бокс html: у него height: auto, он растёт по содержимому
+  // и включает схлопывающиеся наружу отступы body (замер #app или body терял бы
+  // их и давал несколько пикселей внутренней прокрутки).
+  const h = Math.ceil(document.documentElement.getBoundingClientRect().height);
+  // ⚠️ Мёртвая зона в 1px: дробные высоты после масштабирования иначе дают
+  //    бесконечную переписку с родителем.
+  if (Math.abs(h - lastHeight) <= 1) return;
   lastHeight = h;
   window.parent.postMessage({ type: 'resize', height: h }, '*');
 }
 
+// ⚠️ Через requestAnimationFrame: события идут пачками (ширина, шрифты,
+//    раскрытие блока), а сообщение нужно одно — с ИТОГОВОЙ высотой кадра.
+function scheduleHeight() {
+  if (raf) return;
+  raf = requestAnimationFrame(() => {
+    raf = 0;
+    sendHeight();
+  });
+}
+
 onMounted(() => {
   sendHeight();
-  resizeObserver = new ResizeObserver(sendHeight);
+  resizeObserver = new ResizeObserver(scheduleHeight);
+  // ⚠️ Наблюдаем ОБА: body ловит рост содержимого, documentElement — смену
+  //    ширины окна iframe, из-за которой раскладка пересобирается.
   resizeObserver.observe(document.body);
-  window.addEventListener('load', sendHeight);
+  resizeObserver.observe(document.documentElement);
+  window.addEventListener('resize', scheduleHeight);
+  window.addEventListener('load', scheduleHeight);
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(scheduleHeight).catch(() => {});
+  }
 });
 
 onBeforeUnmount(() => {
   if (resizeObserver) resizeObserver.disconnect();
-  window.removeEventListener('load', sendHeight);
+  if (raf) cancelAnimationFrame(raf);
+  window.removeEventListener('resize', scheduleHeight);
+  window.removeEventListener('load', scheduleHeight);
 });
 </script>
 
@@ -94,6 +140,10 @@ body {
 
 html {
   overflow-x: hidden;
+  /* ⚠️ Переехало из инлайнового <style> в index.html: на проде
+     действует CSP `default-src 'self'` без style-src 'unsafe-inline',
+     и тот блок отбрасывался с ошибкой в консоли на каждой загрузке. */
+  background: #ffffff;
 }
 
 /* ── Global range slider ─── */
@@ -184,7 +234,11 @@ input[type="range"]::-moz-range-thumb {
   flex-shrink: 0;
 }
 
-.app-main { min-height: calc(100vh - 64px); background: #FFFFFF; }
+/* ⚠️ min-height: calc(100vh - 64px) УБРАН: внутри iframe высота окна —
+   это высота, которую поставил родитель, и содержимое не могло стать
+   короче её. Вместе с заменой замера в sendHeight это и есть починка
+   «калькулятор не сжимается обратно». */
+.app-main { background: #FFFFFF; }
 
 /* ── Дисклеймер «расчёт предварительный» (на языке калькулятора) ── */
 .preliminary-note {
